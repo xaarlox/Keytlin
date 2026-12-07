@@ -3,6 +3,8 @@ package com.xaarlox.keytlin.ui.screens.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ManageAccounts
 import androidx.compose.material3.AlertDialog
@@ -39,7 +41,7 @@ fun NewPasswordDialog(
         icon = { Icon(Icons.Outlined.ManageAccounts, contentDescription = null) },
         title = { Text("Master Password Changed") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     text = "The master password was changed on another device. Enter the new " +
                             "password to continue syncing. After that, this device is unlocked " +

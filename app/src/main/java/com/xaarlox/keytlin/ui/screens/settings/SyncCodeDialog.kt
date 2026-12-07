@@ -7,7 +7,9 @@ import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
@@ -39,7 +41,7 @@ fun SyncCodeDialog(
         icon = { Icon(Icons.Rounded.Sync, contentDescription = null) },
         title = { Text("Sync Code") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     text = "Enter this code on another device (Restore Vault) to download " +
                             "your vault. It is opened there with the same master password.",

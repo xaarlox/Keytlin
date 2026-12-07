@@ -56,7 +56,6 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
             errorText = uiState.errorText,
             isLoading = uiState.isLoading,
             onContinueClick = viewModel::verifyCode,
-            onScanQrClick = { /* TODO */ },
             onBackClick = { navController.popBackStack() }
         )
     }
