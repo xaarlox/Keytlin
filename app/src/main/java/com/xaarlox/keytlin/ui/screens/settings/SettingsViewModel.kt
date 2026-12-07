@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xaarlox.keytlin.data.SyncResult
 import com.xaarlox.keytlin.data.VaultRepository
+import com.xaarlox.keytlin.data.settings.AutoLockSettings
+import com.xaarlox.keytlin.data.settings.AutoLockTimeout
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -13,6 +15,8 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 data class SettingsUiState(
+    val autoLockTimeout: AutoLockTimeout = AutoLockTimeout.DEFAULT,
+    val isAutoLockDialogVisible: Boolean = false,
     val isSyncing: Boolean = false,
     /** null until the vault has been registered on the server (first sync) */
     val syncCode: String? = null,
@@ -26,22 +30,42 @@ data class SettingsUiState(
     val message: String? = null
 ) {
     override fun toString() =
-        "SettingsUiState(isSyncing=$isSyncing, hasCode=${syncCode != null}, " +
+        "SettingsUiState(autoLockTimeout=$autoLockTimeout, isSyncing=$isSyncing, hasCode=${syncCode != null}, " +
                 "lastSyncedAt=$lastSyncedAt, hasPendingChanges=$hasPendingChanges, " +
                 "isSyncCodeVisible=$isSyncCodeVisible, " +
                 "isNewPasswordPromptVisible=$isNewPasswordPromptVisible, message=$message)"
 }
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(private val repository: VaultRepository) : ViewModel() {
+class SettingsViewModel @Inject constructor(
+    private val repository: VaultRepository,
+    private val autoLockSettings: AutoLockSettings
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            autoLockSettings.timeout.collect { timeout ->
+                _uiState.update { it.copy(autoLockTimeout = timeout) }
+            }
+        }
+    }
 
     /** Reloads the sync status (called each time the screen is shown) */
     fun refresh() {
         viewModelScope.launch { refreshSyncInfo() }
     }
+
+    fun onAutoLockClick() = _uiState.update { it.copy(isAutoLockDialogVisible = true) }
+
+    fun onAutoLockSelect(timeout: AutoLockTimeout) {
+        autoLockSettings.setTimeout(timeout)
+        _uiState.update { it.copy(isAutoLockDialogVisible = false) }
+    }
+
+    fun onAutoLockDismiss() = _uiState.update { it.copy(isAutoLockDialogVisible = false) }
 
     /** Clears decrypted data from memory; all subscribed screens will receive an empty list */
     fun lockVault() = repository.lock()

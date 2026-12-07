@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -17,6 +18,7 @@ fun AppNavigation(
     startViewModel: AppStartViewModel = hiltViewModel()
 ) {
     val startDestination by startViewModel.startDestination.collectAsStateWithLifecycle()
+    val isUnlocked by startViewModel.isUnlocked.collectAsStateWithLifecycle()
     val navController = rememberNavController()
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
@@ -38,6 +40,16 @@ fun AppNavigation(
         ) {
             authGraph(navController)
             mainGraph(navController)
+        }
+
+        // Locked from anywhere (auto-lock in the background, another screen): leave the decrypted data
+        LaunchedEffect(isUnlocked) {
+            val route = navController.currentDestination?.route
+            if (!isUnlocked && route != null && route in Route.protectedRoutes) {
+                navController.navigate(Route.VaultLocked.path) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
         }
     }
 }

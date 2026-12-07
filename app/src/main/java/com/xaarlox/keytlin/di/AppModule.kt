@@ -1,6 +1,7 @@
 package com.xaarlox.keytlin.di
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.room.Room
 import com.xaarlox.keytlin.data.DefaultVaultRepository
 import com.xaarlox.keytlin.data.VaultRepository
@@ -13,8 +14,11 @@ import com.xaarlox.keytlin.data.local.db.SyncStateDao
 import com.xaarlox.keytlin.data.local.db.VaultDao
 import com.xaarlox.keytlin.data.remote.SyncRemoteDataSource
 import com.xaarlox.keytlin.data.security.Argon2idKeyDerivation
+import com.xaarlox.keytlin.data.security.AutoLockManager
 import com.xaarlox.keytlin.data.security.KeystoreTokenCipher
 import com.xaarlox.keytlin.data.security.TokenCipher
+import com.xaarlox.keytlin.data.settings.AutoLockSettings
+import com.xaarlox.keytlin.data.settings.SharedPreferencesAutoLockSettings
 import com.xaarlox.keytlin.domain.crypto.AesGcmCipher
 import com.xaarlox.keytlin.domain.crypto.KeyDerivationFunction
 import com.xaarlox.keytlin.domain.crypto.VaultBlobCodec
@@ -29,7 +33,9 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import javax.inject.Qualifier
 import javax.inject.Singleton
 
@@ -152,5 +158,28 @@ object DataModule {
         codec = codec,
         merger = merger,
         ioDispatcher = ioDispatcher
+    )
+}
+
+/** User settings and the auto-lock that depends on them */
+@Module
+@InstallIn(SingletonComponent::class)
+object SettingsModule {
+
+    @Provides
+    @Singleton
+    fun provideAutoLockSettings(@ApplicationContext context: Context): AutoLockSettings =
+        SharedPreferencesAutoLockSettings(context)
+
+    @Provides
+    @Singleton
+    fun provideAutoLockManager(
+        repository: VaultRepository,
+        settings: AutoLockSettings
+    ): AutoLockManager = AutoLockManager(
+        repository = repository,
+        settings = settings,
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        elapsedRealtime = SystemClock::elapsedRealtime
     )
 }

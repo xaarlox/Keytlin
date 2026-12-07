@@ -72,7 +72,9 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
             onNavigateToVault = { navController.navigateToTab(Route.Vault) },
             onNavigateToGenerator = { navController.navigateToTab(Route.Generator) },
             onChangePasswordClick = { navController.navigate(Route.ChangePassword.path) },
-            onAutoLockClick = { /* TODO */ },
+            onAutoLockClick = viewModel::onAutoLockClick,
+            onAutoLockSelect = viewModel::onAutoLockSelect,
+            onAutoLockDismiss = viewModel::onAutoLockDismiss,
             onLockVaultClick = {
                 viewModel.lockVault()
                 navController.navigate(Route.VaultLocked.path) {

@@ -19,6 +19,13 @@ sealed class Route(val path: String) {
     companion object {
         const val ARG_ENTRY_ID = "entryId"
 
+        /** Screens with decrypted data: left for the lock screen when the vault gets locked */
+        val protectedRoutes: Set<String> by lazy {
+            setOf(Vault, Generator, Settings, ChangePassword, NewEntry, EntryDetails)
+                .map { it.path }
+                .toSet()
+        }
+
         const val RESULT_MESSAGE = "result_message"
     }
 }

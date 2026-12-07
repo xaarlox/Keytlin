@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.xaarlox.keytlin.data.settings.AutoLockTimeout
 import com.xaarlox.keytlin.ui.components.layout.MainScaffold
 import com.xaarlox.keytlin.ui.components.list.SettingsListItem
 import com.xaarlox.keytlin.ui.components.list.SettingsSectionHeader
@@ -30,6 +31,8 @@ fun SettingsScreen(
     onNavigateToGenerator: () -> Unit,
     onChangePasswordClick: () -> Unit,
     onAutoLockClick: () -> Unit,
+    onAutoLockSelect: (AutoLockTimeout) -> Unit,
+    onAutoLockDismiss: () -> Unit,
     onLockVaultClick: () -> Unit,
     onSyncCodeClick: () -> Unit,
     onSyncCodeDismiss: () -> Unit,
@@ -53,6 +56,14 @@ fun SettingsScreen(
     val syncCode = uiState.syncCode
     if (uiState.isSyncCodeVisible && syncCode != null) {
         SyncCodeDialog(code = syncCode, onCopied = onSyncCodeCopied, onDismiss = onSyncCodeDismiss)
+    }
+
+    if (uiState.isAutoLockDialogVisible) {
+        AutoLockDialog(
+            selected = uiState.autoLockTimeout,
+            onSelect = onAutoLockSelect,
+            onDismiss = onAutoLockDismiss
+        )
     }
 
     if (uiState.isNewPasswordPromptVisible) {
@@ -86,7 +97,11 @@ fun SettingsScreen(
                 )
                 SettingsListItem(
                     title = "Auto-lock Timeout",
-                    subtitle = "Lock after 5 minutes",
+                    subtitle = when (uiState.autoLockTimeout) {
+                        AutoLockTimeout.NEVER -> "Never lock automatically"
+                        AutoLockTimeout.IMMEDIATELY -> "Lock when leaving the app"
+                        else -> "Lock ${uiState.autoLockTimeout.label.lowercase()} in background"
+                    },
                     icon = Icons.Outlined.Schedule,
                     onClick = onAutoLockClick
                 )
