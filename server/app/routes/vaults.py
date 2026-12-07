@@ -23,6 +23,7 @@ from app.schemas import (
 router = APIRouter(prefix="/api/vaults", tags=["vaults"])
 
 NOT_FOUND = {404: {"model": ErrorResponse, "description": "No vault with this token"}}
+UNAVAILABLE = {503: {"model": ErrorResponse, "description": "Database is unavailable, retry later"}}
 
 
 @router.post(
@@ -32,6 +33,7 @@ NOT_FOUND = {404: {"model": ErrorResponse, "description": "No vault with this to
     summary="Register a new vault",
     description="Implicit registration on the first sync: the server creates an empty record "
                 "and returns a token — the sync code. The request body is empty.",
+    responses=UNAVAILABLE,
 )
 def create_vault(repository: VaultRepositoryDep) -> VaultCreatedResponse:
     record = repository.create()
@@ -43,7 +45,7 @@ def create_vault(repository: VaultRepositoryDep) -> VaultCreatedResponse:
     response_model=VaultResponse,
     summary="Get the encrypted vault",
     description="Used by a second device when restoring by sync code, and for merging after a 409.",
-    responses=NOT_FOUND,
+    responses={**NOT_FOUND, **UNAVAILABLE},
 )
 def get_vault(token: uuid.UUID, repository: VaultRepositoryDep) -> VaultResponse:
     return VaultResponse.from_record(repository.get(token))
@@ -60,6 +62,7 @@ def get_vault(token: uuid.UUID, repository: VaultRepositoryDep) -> VaultResponse
         **NOT_FOUND,
         409: {"model": VersionConflictResponse, "description": "Vault was changed by another device"},
         413: {"model": ErrorResponse, "description": "Vault is too large"},
+        **UNAVAILABLE,
     },
 )
 def update_vault(
@@ -79,7 +82,7 @@ def update_vault(
     status_code=status.HTTP_204_NO_CONTENT,
     summary="Delete the vault from the server",
     description="Local copies on devices are not affected.",
-    responses=NOT_FOUND,
+    responses={**NOT_FOUND, **UNAVAILABLE},
 )
 def delete_vault(token: uuid.UUID, repository: VaultRepositoryDep) -> Response:
     repository.delete(token)

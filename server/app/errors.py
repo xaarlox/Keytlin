@@ -2,6 +2,7 @@
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import OperationalError
 
 
 class VaultNotFoundError(Exception):
@@ -48,6 +49,10 @@ def register_exception_handlers(app: FastAPI) -> None:
             content={"detail": f"Vault exceeds {exc.limit} bytes", "code": "blob_too_large"},
         )
 
-    @app.exception_handler(NotImplementedError)
-    async def _not_implemented(_: Request, __: NotImplementedError) -> JSONResponse:
-        return JSONResponse(status_code=501, content={"detail": "Not implemented yet", "code": "not_implemented"})
+    @app.exception_handler(OperationalError)
+    async def _database_unavailable(_: Request, __: OperationalError) -> JSONResponse:
+        # Connection lost / database down: a temporary failure, the client may retry later
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "Database is unavailable", "code": "database_unavailable"},
+        )
