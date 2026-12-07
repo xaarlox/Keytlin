@@ -239,6 +239,33 @@ class DefaultVaultRepository(
         ImportResult.SUCCESS
     }
 
+    override suspend fun deleteAllData(password: String, deleteFromServer: Boolean): DeleteResult =
+        withContext(ioDispatcher) {
+            writeMutex.withLock {
+                val current = session.value ?: return@withLock DeleteResult.LOCKED
+                if (!matchesSessionKey(
+                        password,
+                        current
+                    )
+                ) return@withLock DeleteResult.WRONG_PASSWORD
+
+                val state = syncStateDataSource.get()
+                if (deleteFromServer && state != null) {
+                    try {
+                        remoteDataSource.delete(state.token)
+                    } catch (e: IOException) {
+                        return@withLock DeleteResult.NETWORK_ERROR
+                    }
+                }
+
+                // Disk first, then memory: the screen shown after locking must see no vault
+                syncStateDataSource.clear()
+                localDataSource.clear()
+                session.getAndUpdate { null }?.wipe()
+                DeleteResult.SUCCESS
+            }
+        }
+
     override suspend fun changeMasterPassword(
         currentPassword: String,
         newPassword: String

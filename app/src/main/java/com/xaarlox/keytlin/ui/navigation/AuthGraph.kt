@@ -86,6 +86,15 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
     composable(Route.VaultLocked.path) {
         val viewModel: UnlockViewModel = hiltViewModel()
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+        val hasVault by viewModel.hasVault.collectAsStateWithLifecycle()
+
+        LaunchedEffect(hasVault) {
+            if (!hasVault) {
+                navController.navigate(Route.Welcome.path) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        }
 
         LaunchedEffect(uiState.isUnlocked) {
             if (uiState.isUnlocked) {

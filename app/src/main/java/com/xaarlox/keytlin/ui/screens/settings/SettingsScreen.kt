@@ -48,7 +48,10 @@ fun SettingsScreen(
     backupFileName: () -> String,
     onBeforeFilePicker: () -> Unit,
     onExportFileChosen: (Uri) -> Unit,
-    onDeleteClick: () -> Unit
+    onDeleteClick: () -> Unit,
+    onDeleteConfirm: (password: String, deleteFromServer: Boolean) -> Unit,
+    onDeleteInputChange: () -> Unit,
+    onDeleteDismiss: () -> Unit
 ) {
     // System "Save as" dialog: the user chooses where the backup goes (Downloads, Drive, ...)
     val exportLauncher = rememberLauncherForActivityResult(
@@ -73,6 +76,17 @@ fun SettingsScreen(
             selected = uiState.autoLockTimeout,
             onSelect = onAutoLockSelect,
             onDismiss = onAutoLockDismiss
+        )
+    }
+
+    if (uiState.isDeleteDialogVisible) {
+        DeleteDataDialog(
+            isSyncedWithServer = uiState.syncCode != null,
+            errorText = uiState.deleteError,
+            isDeleting = uiState.isDeleting,
+            onConfirm = onDeleteConfirm,
+            onInputChange = onDeleteInputChange,
+            onDismiss = onDeleteDismiss
         )
     }
 

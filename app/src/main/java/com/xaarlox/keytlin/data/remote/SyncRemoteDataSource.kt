@@ -45,6 +45,9 @@ interface SyncRemoteDataSource {
     suspend fun download(token: String): RemoteVault?
 
     suspend fun upload(token: String, blob: ByteArray, baseVersion: Long): UploadResult
+
+    /** Deletes the vault from the server; a vault that is already gone counts as deleted */
+    suspend fun delete(token: String)
 }
 
 /** Implementation over the REST API via Retrofit */
@@ -77,6 +80,13 @@ class RetrofitSyncRemoteDataSource(
         } catch (e: SerializationException) {
             throw SyncServerException(HTTP_OK, e)
         }
+
+    override suspend fun delete(token: String) {
+        val response = api.delete(token)
+        if (!response.isSuccessful && response.code() != HTTP_NOT_FOUND) {
+            throw SyncServerException(response.code())
+        }
+    }
 
     private inline fun <T> call(block: () -> T): T = try {
         block()

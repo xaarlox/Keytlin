@@ -92,7 +92,10 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
             backupFileName = viewModel::backupFileName,
             onBeforeFilePicker = viewModel::onBeforeFilePicker,
             onExportFileChosen = viewModel::exportTo,
-            onDeleteClick = { /* TODO */ }
+            onDeleteClick = viewModel::onDeleteClick,
+            onDeleteConfirm = viewModel::deleteAllData,
+            onDeleteInputChange = viewModel::onDeleteInputChange,
+            onDeleteDismiss = viewModel::onDeleteDismiss
         )
     }
 

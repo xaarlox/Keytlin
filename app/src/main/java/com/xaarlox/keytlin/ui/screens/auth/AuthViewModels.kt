@@ -6,8 +6,10 @@ import com.xaarlox.keytlin.data.RestoreResult
 import com.xaarlox.keytlin.data.VaultRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -27,6 +29,10 @@ class UnlockViewModel @Inject constructor(private val repository: VaultRepositor
 
     private val _uiState = MutableStateFlow(UnlockUiState())
     val uiState: StateFlow<UnlockUiState> = _uiState.asStateFlow()
+
+    /** false after "Delete All Data": there is nothing to unlock, go to the welcome screen */
+    val hasVault: StateFlow<Boolean> =
+        repository.observeHasVault().stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
     fun onPasswordChange(value: String) =
         _uiState.update { it.copy(password = value, isError = false) }

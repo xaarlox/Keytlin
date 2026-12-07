@@ -2,7 +2,9 @@ package com.xaarlox.keytlin.data.remote
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import retrofit2.Response
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -30,6 +32,10 @@ interface SyncApi {
      */
     @PUT("api/vaults/{token}")
     suspend fun update(@Path("token") token: String, @Body body: VaultUpdateDto): VaultUpdatedDto
+
+    /** 204 on success, 404 if there is no such vault (Response: the status is checked manually) */
+    @DELETE("api/vaults/{token}")
+    suspend fun delete(@Path("token") token: String): Response<Unit>
 }
 
 @Serializable

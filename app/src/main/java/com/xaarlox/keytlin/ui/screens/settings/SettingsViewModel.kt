@@ -3,6 +3,7 @@ package com.xaarlox.keytlin.ui.screens.settings
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xaarlox.keytlin.data.DeleteResult
 import com.xaarlox.keytlin.data.SyncResult
 import com.xaarlox.keytlin.data.VaultRepository
 import com.xaarlox.keytlin.data.backup.BackupFileStore
@@ -30,6 +31,9 @@ data class SettingsUiState(
     /** Shown when the master password was changed on another device */
     val isNewPasswordPromptVisible: Boolean = false,
     val newPasswordError: String? = null,
+    val isDeleteDialogVisible: Boolean = false,
+    val isDeleting: Boolean = false,
+    val deleteError: String? = null,
     /** One-time message for the snackbar */
     val message: String? = null
 ) {
@@ -93,6 +97,39 @@ class SettingsViewModel @Inject constructor(
                 }
             }
             showMessage(message)
+        }
+    }
+
+    fun onDeleteClick() = _uiState.update { it.copy(isDeleteDialogVisible = true) }
+
+    fun onDeleteDismiss() =
+        _uiState.update { it.copy(isDeleteDialogVisible = false, deleteError = null) }
+
+    fun onDeleteInputChange() = _uiState.update { it.copy(deleteError = null) }
+
+    /**
+     * On success the vault is locked; AppNavigation then leaves Settings,
+     * and the lock screen sees there is no vault and opens the welcome screen
+     */
+    fun deleteAllData(password: String, deleteFromServer: Boolean) {
+        if (_uiState.value.isDeleting || password.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isDeleting = true, deleteError = null) }
+            val error = when (repository.deleteAllData(password, deleteFromServer)) {
+                DeleteResult.SUCCESS -> null
+                DeleteResult.WRONG_PASSWORD -> "Incorrect password"
+                DeleteResult.NETWORK_ERROR ->
+                    "Could not reach the sync server. Nothing was deleted"
+
+                DeleteResult.LOCKED -> "Vault is locked"
+            }
+            _uiState.update {
+                it.copy(
+                    isDeleting = false,
+                    deleteError = error,
+                    isDeleteDialogVisible = error != null
+                )
+            }
         }
     }
 

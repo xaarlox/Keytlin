@@ -69,6 +69,13 @@ interface VaultRepository {
     suspend fun importBackup(bytes: ByteArray): ImportResult
 
     /**
+     * Deletes the vault and sync state from the device after checking the master password;
+     * with [deleteFromServer] also the server copy (first, so a failure leaves everything intact).
+     * The vault is locked afterwards and the app returns to the welcome screen
+     */
+    suspend fun deleteAllData(password: String, deleteFromServer: Boolean): DeleteResult
+
+    /**
      * Re-encrypts the vault with a key derived from [newPassword] and a new salt.
      * If the device is bound to the server, other devices' changes are synced in first
      * (they are encrypted with the old key), and the re-encrypted vault is uploaded afterwards
@@ -110,6 +117,15 @@ enum class ChangePasswordResult {
 
     /** Bound to the server but could not sync first (offline): changing now would lose changes */
     SYNC_REQUIRED
+}
+
+enum class DeleteResult {
+    SUCCESS,
+    WRONG_PASSWORD,
+    LOCKED,
+
+    /** The server copy could not be deleted; nothing was deleted on the device either */
+    NETWORK_ERROR
 }
 
 enum class ImportResult {
