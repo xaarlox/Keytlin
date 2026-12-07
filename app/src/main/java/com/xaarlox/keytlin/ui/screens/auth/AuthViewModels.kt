@@ -2,6 +2,7 @@ package com.xaarlox.keytlin.ui.screens.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.xaarlox.keytlin.data.RestoreResult
 import com.xaarlox.keytlin.data.VaultRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -129,7 +130,7 @@ class RestoreVaultViewModel @Inject constructor(private val repository: VaultRep
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             // Downloads the encrypted vault from the server and saves it to the local database
-            val isValid = repository.restoreFromSyncCode(state.code)
+            val isValid = repository.restoreFromSyncCode(state.code) == RestoreResult.SUCCESS
             _uiState.update { it.copy(isLoading = false, isError = !isValid, isVerified = isValid) }
         }
     }

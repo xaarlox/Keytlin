@@ -33,7 +33,57 @@ interface VaultRepository {
 
     suspend fun deleteEntry(id: String)
 
-    suspend fun restoreFromSyncCode(code: String): Boolean
+    /**
+     * Downloads the encrypted vault by sync code and replaces the local one with it.
+     * The vault stays locked: it is opened with the master password afterwards
+     */
+    suspend fun restoreFromSyncCode(code: String): RestoreResult
+
+    /**
+     * Two-way synchronization with the server (requires an unlocked vault):
+     * registers the vault on the first call, uploads local changes,
+     * and merges entries if another device has uploaded a newer version
+     */
+    suspend fun sync(): SyncResult
+
+    /** Sync code and status for the settings screen */
+    suspend fun getSyncInfo(): SyncInfo
 }
 
 class VaultLockedException : IllegalStateException("Vault is locked")
+
+enum class SyncResult {
+    SYNCED,
+    LOCKED,
+    NETWORK_ERROR,
+    SERVER_ERROR,
+
+    /** The vault was deleted from the server; the device is unbound, the next sync gets a new code */
+    VAULT_NOT_ON_SERVER,
+
+    /** The server version cannot be decrypted with the current key (different master password) */
+    CANNOT_DECRYPT,
+
+    /** Other devices kept uploading during every retry */
+    TOO_MANY_CONFLICTS
+}
+
+enum class RestoreResult {
+    SUCCESS,
+    NOT_FOUND,
+
+    /** The code exists, but nothing has been uploaded to it yet */
+    EMPTY_VAULT,
+    NETWORK_ERROR,
+    INVALID_DATA
+}
+
+class SyncInfo(
+    /** null until the first successful registration on the server */
+    val syncCode: String?,
+    val lastSyncedAt: Long?,
+    val hasPendingChanges: Boolean
+) {
+    override fun toString() =
+        "SyncInfo(hasCode=${syncCode != null}, lastSyncedAt=$lastSyncedAt, hasPendingChanges=$hasPendingChanges)"
+}

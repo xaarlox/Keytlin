@@ -142,6 +142,7 @@ object DataModule {
         remoteDataSource: SyncRemoteDataSource,
         crypto: VaultCrypto,
         codec: VaultBlobCodec,
+        merger: VaultMerger,
         @IoDispatcher ioDispatcher: CoroutineDispatcher
     ): VaultRepository = DefaultVaultRepository(
         localDataSource = localDataSource,
@@ -149,6 +150,7 @@ object DataModule {
         remoteDataSource = remoteDataSource,
         crypto = crypto,
         codec = codec,
+        merger = merger,
         ioDispatcher = ioDispatcher
     )
 }
