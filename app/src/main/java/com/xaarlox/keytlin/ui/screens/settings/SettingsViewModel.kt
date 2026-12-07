@@ -72,6 +72,8 @@ class SettingsViewModel @Inject constructor(private val repository: VaultReposit
 
     fun onSyncCodeCopied() = _uiState.update { it.copy(message = "Sync code copied") }
 
+    fun showMessage(message: String) = _uiState.update { it.copy(message = message) }
+
     fun onMessageShown() = _uiState.update { it.copy(message = null) }
 
     private suspend fun performSync(): SyncResult {

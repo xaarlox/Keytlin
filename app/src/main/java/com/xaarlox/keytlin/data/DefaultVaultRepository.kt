@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.security.MessageDigest
 
 /**
  * Unlocked in-memory vault: decrypted content + key derived from the master password.
@@ -167,13 +168,44 @@ class DefaultVaultRepository(
         // Under writeMutex: edits made during synchronization wait and are not lost
         writeMutex.withLock {
             val current = session.value ?: return@withLock SyncResult.LOCKED
-            try {
-                syncLocked(current)
-            } catch (e: SyncServerException) {
-                SyncResult.SERVER_ERROR
-            } catch (e: IOException) {
-                SyncResult.NETWORK_ERROR
+            syncSafely(current)
+        }
+    }
+
+    override suspend fun changeMasterPassword(
+        currentPassword: String,
+        newPassword: String
+    ): ChangePasswordResult = withContext(ioDispatcher) {
+        writeMutex.withLock {
+            val start = session.value ?: return@withLock ChangePasswordResult.LOCKED
+            if (!matchesSessionKey(currentPassword, start)) {
+                return@withLock ChangePasswordResult.WRONG_PASSWORD
             }
+
+            // Server changes are encrypted with the old key: merge them in before re-keying,
+            // otherwise they could not be decrypted afterwards and would be overwritten
+            val isBound = syncStateDataSource.get() != null
+            if (isBound && syncSafely(start) != SyncResult.SYNCED) {
+                return@withLock ChangePasswordResult.SYNC_REQUIRED
+            }
+            val current = session.value ?: return@withLock ChangePasswordResult.LOCKED
+
+            // New salt → new key; the old key is wiped from memory
+            val header = crypto.newHeader()
+            val key = crypto.deriveKey(newPassword, header)
+            localDataSource.save(crypto.seal(current.vault, key, header))
+
+            val rekeyed = Session(current.vault, key, header)
+            if (session.compareAndSet(current, rekeyed)) {
+                current.wipe()
+                // If the upload fails now, the next sync uploads the re-encrypted vault
+                if (isBound) syncSafely(rekeyed)
+            } else {
+                // Locked in the meantime: the disk already has the new encryption
+                key.fill(0)
+                current.wipe()
+            }
+            ChangePasswordResult.SUCCESS
         }
     }
 
@@ -264,6 +296,24 @@ class DefaultVaultRepository(
             }
         }
         return SyncResult.TOO_MANY_CONFLICTS
+    }
+
+    private suspend fun syncSafely(current: Session): SyncResult = try {
+        syncLocked(current)
+    } catch (e: SyncServerException) {
+        SyncResult.SERVER_ERROR
+    } catch (e: IOException) {
+        SyncResult.NETWORK_ERROR
+    }
+
+    /** Re-derives the key from [password] and compares it with the session key in constant time */
+    private fun matchesSessionKey(password: String, current: Session): Boolean {
+        val derived = crypto.deriveKey(password, current.header)
+        return try {
+            MessageDigest.isEqual(derived, current.key)
+        } finally {
+            derived.fill(0)
+        }
     }
 
     /** First synchronization: the server creates an empty record and issues the sync code */

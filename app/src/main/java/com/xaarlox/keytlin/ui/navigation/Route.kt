@@ -9,6 +9,7 @@ sealed class Route(val path: String) {
     data object Vault : Route("vault_main")
     data object Generator : Route("generator")
     data object Settings : Route("settings")
+    data object ChangePassword : Route("change_password")
 
     data object NewEntry : Route("entry_details/new")
     data object EntryDetails : Route("entry_details/{$ARG_ENTRY_ID}") {
@@ -17,5 +18,7 @@ sealed class Route(val path: String) {
 
     companion object {
         const val ARG_ENTRY_ID = "entryId"
+
+        const val RESULT_MESSAGE = "result_message"
     }
 }

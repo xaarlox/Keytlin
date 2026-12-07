@@ -48,6 +48,16 @@ interface VaultRepository {
 
     /** Sync code and status for the settings screen */
     suspend fun getSyncInfo(): SyncInfo
+
+    /**
+     * Re-encrypts the vault with a key derived from [newPassword] and a new salt.
+     * If the device is bound to the server, other devices' changes are synced in first
+     * (they are encrypted with the old key), and the re-encrypted vault is uploaded afterwards
+     */
+    suspend fun changeMasterPassword(
+        currentPassword: String,
+        newPassword: String
+    ): ChangePasswordResult
 }
 
 class VaultLockedException : IllegalStateException("Vault is locked")
@@ -66,6 +76,15 @@ enum class SyncResult {
 
     /** Other devices kept uploading during every retry */
     TOO_MANY_CONFLICTS
+}
+
+enum class ChangePasswordResult {
+    SUCCESS,
+    WRONG_PASSWORD,
+    LOCKED,
+
+    /** Bound to the server but could not sync first (offline): changing now would lose changes */
+    SYNC_REQUIRED
 }
 
 enum class RestoreResult {

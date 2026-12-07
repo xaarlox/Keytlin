@@ -12,6 +12,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.xaarlox.keytlin.ui.screens.generator.GeneratorScreen
 import com.xaarlox.keytlin.ui.screens.generator.GeneratorViewModel
+import com.xaarlox.keytlin.ui.screens.password.ChangePasswordScreen
+import com.xaarlox.keytlin.ui.screens.password.ChangePasswordViewModel
 import com.xaarlox.keytlin.ui.screens.settings.SettingsScreen
 import com.xaarlox.keytlin.ui.screens.settings.SettingsViewModel
 import com.xaarlox.keytlin.ui.screens.vault.EntryDetailsScreen
@@ -53,18 +55,23 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
         )
     }
 
-    composable(Route.Settings.path) {
+    composable(Route.Settings.path) { backStackEntry ->
         val viewModel: SettingsViewModel = hiltViewModel()
         val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-        // The status may have changed on other screens (new entries = unsent changes)
-        LaunchedEffect(Unit) { viewModel.refresh() }
+        LaunchedEffect(Unit) {
+            // The status may have changed on other screens (new entries = unsent changes)
+            viewModel.refresh()
+            // Result of a screen opened from Settings (e.g. password changed)
+            backStackEntry.savedStateHandle.remove<String>(Route.RESULT_MESSAGE)
+                ?.let(viewModel::showMessage)
+        }
 
         SettingsScreen(
             uiState = uiState,
             onNavigateToVault = { navController.navigateToTab(Route.Vault) },
             onNavigateToGenerator = { navController.navigateToTab(Route.Generator) },
-            onChangePasswordClick = { /* TODO */ },
+            onChangePasswordClick = { navController.navigate(Route.ChangePassword.path) },
             onAutoLockClick = { /* TODO */ },
             onLockVaultClick = {
                 viewModel.lockVault()
@@ -79,6 +86,28 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
             onMessageShown = viewModel::onMessageShown,
             onExportClick = { /* TODO */ },
             onDeleteClick = { /* TODO */ }
+        )
+    }
+
+    composable(Route.ChangePassword.path) {
+        val viewModel: ChangePasswordViewModel = hiltViewModel()
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+        LaunchedEffect(uiState.isChanged) {
+            if (uiState.isChanged) {
+                navController.previousBackStackEntry?.savedStateHandle
+                    ?.set(Route.RESULT_MESSAGE, "Master password changed")
+                navController.popBackStack()
+            }
+        }
+
+        ChangePasswordScreen(
+            uiState = uiState,
+            onCurrentPasswordChange = viewModel::onCurrentPasswordChange,
+            onNewPasswordChange = viewModel::onNewPasswordChange,
+            onConfirmPasswordChange = viewModel::onConfirmPasswordChange,
+            onChangeClick = viewModel::changePassword,
+            onBackClick = { navController.popBackStack() }
         )
     }
 
