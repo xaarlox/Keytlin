@@ -110,10 +110,13 @@ class CreateVaultViewModel @Inject constructor(private val repository: VaultRepo
 // Restoration via sync code
 data class RestoreVaultUiState(
     val code: String = "",
-    val isError: Boolean = false,
+    val errorText: String? = null,
     val isLoading: Boolean = false,
     val isVerified: Boolean = false
-)
+) {
+    override fun toString() =
+        "RestoreVaultUiState(errorText=$errorText, isLoading=$isLoading, isVerified=$isVerified)"
+}
 
 @HiltViewModel
 class RestoreVaultViewModel @Inject constructor(private val repository: VaultRepository) :
@@ -122,16 +125,30 @@ class RestoreVaultViewModel @Inject constructor(private val repository: VaultRep
     private val _uiState = MutableStateFlow(RestoreVaultUiState())
     val uiState: StateFlow<RestoreVaultUiState> = _uiState.asStateFlow()
 
-    fun onCodeChange(value: String) = _uiState.update { it.copy(code = value, isError = false) }
+    fun onCodeChange(value: String) = _uiState.update { it.copy(code = value, errorText = null) }
 
     fun verifyCode() {
         val state = _uiState.value
         if (state.isLoading) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoading = true, errorText = null) }
             // Downloads the encrypted vault from the server and saves it to the local database
-            val isValid = repository.restoreFromSyncCode(state.code) == RestoreResult.SUCCESS
-            _uiState.update { it.copy(isLoading = false, isError = !isValid, isVerified = isValid) }
+            val result = repository.restoreFromSyncCode(state.code)
+            _uiState.update {
+                it.copy(
+                    isLoading = false,
+                    errorText = result.errorText(),
+                    isVerified = result == RestoreResult.SUCCESS
+                )
+            }
         }
+    }
+
+    private fun RestoreResult.errorText(): String? = when (this) {
+        RestoreResult.SUCCESS -> null
+        RestoreResult.NOT_FOUND -> "Code not found"
+        RestoreResult.EMPTY_VAULT -> "Nothing uploaded yet. Sync on your other device first"
+        RestoreResult.NETWORK_ERROR -> "Sync server is unreachable. Check the connection"
+        RestoreResult.INVALID_DATA -> "Server data is not a Keytlin vault"
     }
 }

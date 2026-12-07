@@ -11,29 +11,53 @@ import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.xaarlox.keytlin.ui.components.layout.MainScaffold
 import com.xaarlox.keytlin.ui.components.list.SettingsListItem
 import com.xaarlox.keytlin.ui.components.list.SettingsSectionHeader
+import java.text.DateFormat
+import java.util.Date
 
 @Composable
 fun SettingsScreen(
+    uiState: SettingsUiState,
     onNavigateToVault: () -> Unit,
     onNavigateToGenerator: () -> Unit,
     onChangePasswordClick: () -> Unit,
     onAutoLockClick: () -> Unit,
     onLockVaultClick: () -> Unit,
     onSyncCodeClick: () -> Unit,
+    onSyncCodeDismiss: () -> Unit,
+    onSyncCodeCopied: () -> Unit,
     onSyncNowClick: () -> Unit,
+    onMessageShown: () -> Unit,
     onExportClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(uiState.message) {
+        uiState.message?.let {
+            snackbarHostState.showSnackbar(it)
+            onMessageShown()
+        }
+    }
+
+    val syncCode = uiState.syncCode
+    if (uiState.isSyncCodeVisible && syncCode != null) {
+        SyncCodeDialog(code = syncCode, onCopied = onSyncCodeCopied, onDismiss = onSyncCodeDismiss)
+    }
+
     MainScaffold(
         title = "Settings",
         selectedTab = 2,
         onNavigateToVault = onNavigateToVault,
-        onNavigateToGenerator = onNavigateToGenerator
+        onNavigateToGenerator = onNavigateToGenerator,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -64,13 +88,17 @@ fun SettingsScreen(
                 SettingsSectionHeader("Sync")
                 SettingsListItem(
                     title = "Sync Code",
-                    subtitle = "Show device token / QR",
+                    subtitle = if (uiState.syncCode != null) {
+                        "Show code for another device"
+                    } else {
+                        "Sync once to get a code"
+                    },
                     icon = Icons.Outlined.QrCodeScanner,
                     onClick = onSyncCodeClick
                 )
                 SettingsListItem(
                     title = "Sync Now",
-                    subtitle = "Last synced today at 14:30",
+                    subtitle = syncStatus(uiState),
                     icon = Icons.Rounded.Sync,
                     onClick = onSyncNowClick
                 )
@@ -91,6 +119,20 @@ fun SettingsScreen(
                     showDivider = false
                 )
             }
+        }
+    }
+}
+
+private fun syncStatus(state: SettingsUiState): String {
+    val lastSyncedAt = state.lastSyncedAt
+    return when {
+        state.isSyncing -> "Syncing…"
+        lastSyncedAt == null -> "Not synced yet"
+        else -> {
+            val time = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
+                .format(Date(lastSyncedAt))
+            val pending = if (state.hasPendingChanges) " · unsent changes" else ""
+            "Last synced $time$pending"
         }
     }
 }

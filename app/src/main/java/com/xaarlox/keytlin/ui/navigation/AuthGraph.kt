@@ -38,7 +38,8 @@ fun NavGraphBuilder.authGraph(navController: NavController) {
         EnterSyncCodeScreen(
             code = uiState.code,
             onCodeChange = viewModel::onCodeChange,
-            isError = uiState.isError,
+            errorText = uiState.errorText,
+            isLoading = uiState.isLoading,
             onContinueClick = viewModel::verifyCode,
             onScanQrClick = { /* TODO */ },
             onBackClick = { navController.popBackStack() }

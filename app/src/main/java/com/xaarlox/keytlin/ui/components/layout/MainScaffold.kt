@@ -32,6 +32,7 @@ fun MainScaffold(
     onNavigateToSettings: () -> Unit = {},
     topBarActions: @Composable RowScope.() -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -51,6 +52,7 @@ fun MainScaffold(
             )
         },
         floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost,
         bottomBar = {
             NavigationBar(
                 modifier = Modifier.height(72.dp),

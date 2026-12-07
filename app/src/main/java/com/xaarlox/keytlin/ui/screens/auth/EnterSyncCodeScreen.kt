@@ -24,7 +24,8 @@ import com.xaarlox.keytlin.ui.components.input.AppTextField
 fun EnterSyncCodeScreen(
     code: String,
     onCodeChange: (String) -> Unit,
-    isError: Boolean,
+    errorText: String?,
+    isLoading: Boolean,
     onContinueClick: () -> Unit,
     onScanQrClick: () -> Unit,
     onBackClick: () -> Unit
@@ -62,8 +63,8 @@ fun EnterSyncCodeScreen(
             value = code,
             onValueChange = onCodeChange,
             label = "Sync code",
-            isError = isError,
-            errorText = "Code not found",
+            isError = errorText != null,
+            errorText = errorText,
             trailingIcon = {
                 IconButton(onClick = onScanQrClick) {
                     Icon(Icons.Rounded.QrCodeScanner, contentDescription = "Scan QR code")
@@ -73,6 +74,10 @@ fun EnterSyncCodeScreen(
 
         Spacer(modifier = Modifier.height(48.dp))
 
-        PrimaryButton(text = "Continue", onClick = onContinueClick)
+        PrimaryButton(
+            text = if (isLoading) "Downloading…" else "Continue",
+            onClick = onContinueClick,
+            enabled = !isLoading
+        )
     }
 }

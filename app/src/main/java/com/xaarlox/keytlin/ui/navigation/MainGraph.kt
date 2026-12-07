@@ -55,8 +55,13 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
 
     composable(Route.Settings.path) {
         val viewModel: SettingsViewModel = hiltViewModel()
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+        // The status may have changed on other screens (new entries = unsent changes)
+        LaunchedEffect(Unit) { viewModel.refresh() }
 
         SettingsScreen(
+            uiState = uiState,
             onNavigateToVault = { navController.navigateToTab(Route.Vault) },
             onNavigateToGenerator = { navController.navigateToTab(Route.Generator) },
             onChangePasswordClick = { /* TODO */ },
@@ -67,8 +72,11 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
                     popUpTo(0) { inclusive = true }
                 }
             },
-            onSyncCodeClick = { /* TODO */ },
-            onSyncNowClick = { /* TODO */ },
+            onSyncCodeClick = viewModel::onSyncCodeClick,
+            onSyncCodeDismiss = viewModel::onSyncCodeDismiss,
+            onSyncCodeCopied = viewModel::onSyncCodeCopied,
+            onSyncNowClick = viewModel::syncNow,
+            onMessageShown = viewModel::onMessageShown,
             onExportClick = { /* TODO */ },
             onDeleteClick = { /* TODO */ }
         )
