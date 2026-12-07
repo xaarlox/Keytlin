@@ -89,7 +89,9 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
             onNewPasswordInputChange = viewModel::onNewPasswordInputChange,
             onNewPasswordDismiss = viewModel::onNewPasswordDismiss,
             onMessageShown = viewModel::onMessageShown,
-            onExportClick = { /* TODO */ },
+            backupFileName = viewModel::backupFileName,
+            onBeforeFilePicker = viewModel::onBeforeFilePicker,
+            onExportFileChosen = viewModel::exportTo,
             onDeleteClick = { /* TODO */ }
         )
     }

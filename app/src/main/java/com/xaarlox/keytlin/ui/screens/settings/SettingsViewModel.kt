@@ -1,9 +1,12 @@
 package com.xaarlox.keytlin.ui.screens.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xaarlox.keytlin.data.SyncResult
 import com.xaarlox.keytlin.data.VaultRepository
+import com.xaarlox.keytlin.data.backup.BackupFileStore
+import com.xaarlox.keytlin.data.security.AutoLockManager
 import com.xaarlox.keytlin.data.settings.AutoLockSettings
 import com.xaarlox.keytlin.data.settings.AutoLockTimeout
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -12,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.io.IOException
 import javax.inject.Inject
 
 data class SettingsUiState(
@@ -39,7 +43,9 @@ data class SettingsUiState(
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val repository: VaultRepository,
-    private val autoLockSettings: AutoLockSettings
+    private val autoLockSettings: AutoLockSettings,
+    private val autoLockManager: AutoLockManager,
+    private val backupFileStore: BackupFileStore
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -66,6 +72,29 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onAutoLockDismiss() = _uiState.update { it.copy(isAutoLockDialogVisible = false) }
+
+    /** Name suggested in the "Save as" file picker */
+    fun backupFileName(): String = BackupFileStore.suggestedFileName()
+
+    /** Called right before opening the system file picker (it sends the app to the background) */
+    fun onBeforeFilePicker() = autoLockManager.expectExternalActivity()
+
+    /** Writes the encrypted vault to the file chosen in the picker */
+    fun exportTo(uri: Uri) {
+        viewModelScope.launch {
+            val bytes = repository.exportBackup()
+            val message = when {
+                bytes == null -> "There is no vault to export"
+                else -> try {
+                    backupFileStore.write(uri, bytes)
+                    "Backup saved. It opens only with your master password"
+                } catch (e: IOException) {
+                    "Could not save the backup file"
+                }
+            }
+            showMessage(message)
+        }
+    }
 
     /** Clears decrypted data from memory; all subscribed screens will receive an empty list */
     fun lockVault() = repository.lock()

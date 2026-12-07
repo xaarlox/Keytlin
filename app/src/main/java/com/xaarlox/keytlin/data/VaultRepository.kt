@@ -57,6 +57,18 @@ interface VaultRepository {
     suspend fun getSyncInfo(): SyncInfo
 
     /**
+     * The encrypted vault in KTLN format (the same bytes as on the server) for a backup file.
+     * Opens only with the master password. null if there is no vault
+     */
+    suspend fun exportBackup(): ByteArray?
+
+    /**
+     * Replaces the local vault with one from a backup file. The vault stays locked
+     * and is no longer bound to the sync server (the backup may be from another server)
+     */
+    suspend fun importBackup(bytes: ByteArray): ImportResult
+
+    /**
      * Re-encrypts the vault with a key derived from [newPassword] and a new salt.
      * If the device is bound to the server, other devices' changes are synced in first
      * (they are encrypted with the old key), and the re-encrypted vault is uploaded afterwards
@@ -98,6 +110,13 @@ enum class ChangePasswordResult {
 
     /** Bound to the server but could not sync first (offline): changing now would lose changes */
     SYNC_REQUIRED
+}
+
+enum class ImportResult {
+    SUCCESS,
+
+    /** Not a Keytlin backup, or an unsupported format version */
+    INVALID_FILE
 }
 
 enum class RestoreResult {

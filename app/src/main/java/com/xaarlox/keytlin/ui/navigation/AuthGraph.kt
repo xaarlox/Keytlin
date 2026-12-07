@@ -13,13 +13,28 @@ import com.xaarlox.keytlin.ui.screens.auth.EnterSyncCodeScreen
 import com.xaarlox.keytlin.ui.screens.auth.RestoreVaultViewModel
 import com.xaarlox.keytlin.ui.screens.auth.UnlockViewModel
 import com.xaarlox.keytlin.ui.screens.auth.VaultLockedScreen
+import com.xaarlox.keytlin.ui.screens.welcome.ImportBackupViewModel
 import com.xaarlox.keytlin.ui.screens.welcome.WelcomeChoiceScreen
 
 fun NavGraphBuilder.authGraph(navController: NavController) {
     composable(Route.Welcome.path) {
+        val viewModel: ImportBackupViewModel = hiltViewModel()
+        val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+        LaunchedEffect(uiState.isImported) {
+            if (uiState.isImported) {
+                navController.navigate(Route.VaultLocked.path) {
+                    popUpTo(Route.Welcome.path) { inclusive = true }
+                }
+            }
+        }
+
         WelcomeChoiceScreen(
             onCreateVaultClick = { navController.navigate(Route.CreateVault.path) },
-            onRestoreVaultClick = { navController.navigate(Route.EnterSyncCode.path) }
+            onRestoreVaultClick = { navController.navigate(Route.EnterSyncCode.path) },
+            onImportFileChosen = viewModel::importFrom,
+            isImporting = uiState.isLoading,
+            importErrorText = uiState.errorText
         )
     }
 

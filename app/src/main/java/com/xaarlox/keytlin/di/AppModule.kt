@@ -5,6 +5,7 @@ import android.os.SystemClock
 import androidx.room.Room
 import com.xaarlox.keytlin.data.DefaultVaultRepository
 import com.xaarlox.keytlin.data.VaultRepository
+import com.xaarlox.keytlin.data.backup.BackupFileStore
 import com.xaarlox.keytlin.data.local.RoomSyncStateLocalDataSource
 import com.xaarlox.keytlin.data.local.RoomVaultLocalDataSource
 import com.xaarlox.keytlin.data.local.SyncStateLocalDataSource
@@ -139,6 +140,13 @@ object DataModule {
         dao: SyncStateDao,
         tokenCipher: TokenCipher
     ): SyncStateLocalDataSource = RoomSyncStateLocalDataSource(dao, tokenCipher)
+
+    @Provides
+    @Singleton
+    fun provideBackupFileStore(
+        @ApplicationContext context: Context,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ): BackupFileStore = BackupFileStore(context.contentResolver, ioDispatcher)
 
     @Provides
     @Singleton

@@ -1,5 +1,8 @@
 package com.xaarlox.keytlin.ui.screens.welcome
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -20,8 +23,16 @@ import com.xaarlox.keytlin.ui.components.common.ScreenColumn
 @Composable
 fun WelcomeChoiceScreen(
     onCreateVaultClick: () -> Unit,
-    onRestoreVaultClick: () -> Unit
+    onRestoreVaultClick: () -> Unit,
+    onImportFileChosen: (Uri) -> Unit,
+    isImporting: Boolean,
+    importErrorText: String?
 ) {
+    // System "Open" dialog; any type, because cloud storages report .ktln files differently
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> if (uri != null) onImportFileChosen(uri) }
+
     ScreenColumn(
         verticalPadding = 64.dp,
         horizontalAlignment = Alignment.CenterHorizontally
@@ -47,6 +58,28 @@ fun WelcomeChoiceScreen(
                 text = "Already have a vault on another device? Restore with sync code",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        TextButton(
+            onClick = { importLauncher.launch(arrayOf("*/*")) },
+            enabled = !isImporting,
+            modifier = Modifier.padding(horizontal = 8.dp)
+        ) {
+            Text(
+                text = if (isImporting) "Importing…" else "Import from a backup file",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center
+            )
+        }
+
+        if (importErrorText != null) {
+            Text(
+                text = importErrorText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center
             )
         }

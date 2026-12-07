@@ -1,5 +1,8 @@
 package com.xaarlox.keytlin.ui.screens.settings
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,9 +45,16 @@ fun SettingsScreen(
     onNewPasswordInputChange: () -> Unit,
     onNewPasswordDismiss: () -> Unit,
     onMessageShown: () -> Unit,
-    onExportClick: () -> Unit,
+    backupFileName: () -> String,
+    onBeforeFilePicker: () -> Unit,
+    onExportFileChosen: (Uri) -> Unit,
     onDeleteClick: () -> Unit
 ) {
+    // System "Save as" dialog: the user chooses where the backup goes (Downloads, Drive, ...)
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE)
+    ) { uri -> if (uri != null) onExportFileChosen(uri) }
+
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(uiState.message) {
         uiState.message?.let {
@@ -136,8 +146,12 @@ fun SettingsScreen(
                 SettingsSectionHeader("Data")
                 SettingsListItem(
                     title = "Export Backup",
+                    subtitle = "Encrypted file, opens with your master password",
                     icon = Icons.Outlined.CloudUpload,
-                    onClick = onExportClick
+                    onClick = {
+                        onBeforeFilePicker()
+                        exportLauncher.launch(backupFileName())
+                    }
                 )
                 SettingsListItem(
                     title = "Delete All Data",
@@ -164,3 +178,5 @@ private fun syncStatus(state: SettingsUiState): String {
         }
     }
 }
+
+private const val BACKUP_MIME_TYPE = "application/octet-stream"

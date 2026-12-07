@@ -218,6 +218,27 @@ class DefaultVaultRepository(
             }
         }
 
+    override suspend fun exportBackup(): ByteArray? = withContext(ioDispatcher) {
+        localDataSource.load()?.let { codec.encode(it.encrypted) }
+    }
+
+    override suspend fun importBackup(bytes: ByteArray): ImportResult = withContext(ioDispatcher) {
+        // Only the format is checked here; the password is checked on unlock (AES-GCM tag)
+        val encrypted = try {
+            codec.decode(bytes)
+        } catch (e: InvalidVaultFormatException) {
+            return@withContext ImportResult.INVALID_FILE
+        }
+
+        writeMutex.withLock {
+            session.getAndUpdate { null }?.wipe()
+            syncStateDataSource.clear()
+            localDataSource.clear()
+            localDataSource.save(encrypted)
+        }
+        ImportResult.SUCCESS
+    }
+
     override suspend fun changeMasterPassword(
         currentPassword: String,
         newPassword: String
