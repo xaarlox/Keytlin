@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+    Release: HTTPS only. Unencrypted HTTP is forbidden explicitly,
+    because on Android 7–8 (minSdk 24) it is allowed by default.
+    The debug build overrides this file: src/debug/res/xml/network_security_config.xml
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

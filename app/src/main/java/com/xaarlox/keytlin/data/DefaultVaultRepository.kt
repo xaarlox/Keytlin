@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /**
  * Unlocked in-memory vault: decrypted content + key derived from the master password.
@@ -124,9 +125,14 @@ class DefaultVaultRepository(
     override suspend fun restoreFromSyncCode(code: String): Boolean = withContext(ioDispatcher) {
         val token = code.trim()
         if (token.isEmpty()) return@withContext false
-        val remote = remoteDataSource.download(token) ?: return@withContext false
+        val remote = try {
+            remoteDataSource.download(token)
+        } catch (e: IOException) {
+            null
+        } ?: return@withContext false
+        val blob = remote.blob ?: return@withContext false
         val encrypted = try {
-            codec.decode(remote.blob)
+            codec.decode(blob)
         } catch (e: InvalidVaultFormatException) {
             return@withContext false
         }

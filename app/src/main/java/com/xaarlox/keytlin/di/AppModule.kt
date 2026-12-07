@@ -11,7 +11,6 @@ import com.xaarlox.keytlin.data.local.VaultLocalDataSource
 import com.xaarlox.keytlin.data.local.db.KeytlinDatabase
 import com.xaarlox.keytlin.data.local.db.SyncStateDao
 import com.xaarlox.keytlin.data.local.db.VaultDao
-import com.xaarlox.keytlin.data.remote.FakeSyncRemoteDataSource
 import com.xaarlox.keytlin.data.remote.SyncRemoteDataSource
 import com.xaarlox.keytlin.data.security.Argon2idKeyDerivation
 import com.xaarlox.keytlin.data.security.KeystoreTokenCipher
@@ -134,13 +133,6 @@ object DataModule {
         dao: SyncStateDao,
         tokenCipher: TokenCipher
     ): SyncStateLocalDataSource = RoomSyncStateLocalDataSource(dao, tokenCipher)
-
-    @Provides
-    @Singleton
-    fun provideSyncRemoteDataSource(
-        crypto: VaultCrypto,
-        codec: VaultBlobCodec
-    ): SyncRemoteDataSource = FakeSyncRemoteDataSource(crypto, codec)
 
     @Provides
     @Singleton

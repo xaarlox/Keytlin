@@ -1,5 +1,9 @@
 package com.xaarlox.keytlin.di
 
+import com.xaarlox.keytlin.BuildConfig
+import com.xaarlox.keytlin.data.remote.RetrofitSyncRemoteDataSource
+import com.xaarlox.keytlin.data.remote.SyncApi
+import com.xaarlox.keytlin.data.remote.SyncRemoteDataSource
 import com.xaarlox.keytlin.data.remote.hibp.HibpBreachesApi
 import com.xaarlox.keytlin.data.remote.hibp.HibpPasswordBreachChecker
 import com.xaarlox.keytlin.data.remote.hibp.HibpSiteBreachChecker
@@ -20,7 +24,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
-/** Network: OkHttp + Retrofit and third-party Have I Been Pwned service clients */
+/** Network: OkHttp + Retrofit, the Keytlin sync server and Have I Been Pwned service clients */
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
@@ -65,6 +69,25 @@ object NetworkModule {
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(HibpBreachesApi::class.java)
+
+    /**
+     * Sync server address comes from BuildConfig (the keytlin.syncServerUrl Gradle property,
+     * see app/build.gradle.kts). Default for development: http://localhost:8000/ — works on a phone
+     * connected with `adb reverse tcp:8000 tcp:8000`
+     */
+    @Provides
+    @Singleton
+    fun provideSyncApi(client: OkHttpClient, json: Json): SyncApi = Retrofit.Builder()
+        .baseUrl(BuildConfig.SYNC_SERVER_URL)
+        .client(client)
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .build()
+        .create(SyncApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideSyncRemoteDataSource(api: SyncApi, json: Json): SyncRemoteDataSource =
+        RetrofitSyncRemoteDataSource(api, json)
 
     @Provides
     @Singleton

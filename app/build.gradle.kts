@@ -6,6 +6,16 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
+/**
+ * Sync server address. Default: the server on the developer's computer, reachable from a phone
+ * via `adb reverse tcp:8000 tcp:8000` (or from an emulator the same way).
+ * Override without editing the code, e.g. in ~/.gradle/gradle.properties:
+ *   keytlin.syncServerUrl=https://keytlin.example.com/
+ */
+val syncServerUrl: String = providers.gradleProperty("keytlin.syncServerUrl")
+    .getOrElse("http://localhost:8000/")
+    .let { if (it.endsWith("/")) it else "$it/" } // Retrofit requires a trailing slash
+
 android {
     namespace = "com.xaarlox.keytlin"
     compileSdk {
@@ -20,6 +30,8 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        buildConfigField("String", "SYNC_SERVER_URL", "\"$syncServerUrl\"")
     }
 
     buildTypes {
@@ -35,6 +47,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
