@@ -19,13 +19,17 @@ data class SettingsUiState(
     val lastSyncedAt: Long? = null,
     val hasPendingChanges: Boolean = false,
     val isSyncCodeVisible: Boolean = false,
+    /** Shown when the master password was changed on another device */
+    val isNewPasswordPromptVisible: Boolean = false,
+    val newPasswordError: String? = null,
     /** One-time message for the snackbar */
     val message: String? = null
 ) {
     override fun toString() =
         "SettingsUiState(isSyncing=$isSyncing, hasCode=${syncCode != null}, " +
                 "lastSyncedAt=$lastSyncedAt, hasPendingChanges=$hasPendingChanges, " +
-                "isSyncCodeVisible=$isSyncCodeVisible, message=$message)"
+                "isSyncCodeVisible=$isSyncCodeVisible, " +
+                "isNewPasswordPromptVisible=$isNewPasswordPromptVisible, message=$message)"
 }
 
 @HiltViewModel
@@ -44,10 +48,7 @@ class SettingsViewModel @Inject constructor(private val repository: VaultReposit
 
     fun syncNow() {
         if (_uiState.value.isSyncing) return
-        viewModelScope.launch {
-            val result = performSync()
-            _uiState.update { it.copy(message = result.message()) }
-        }
+        viewModelScope.launch { onSyncFinished(performSync { repository.sync() }) }
     }
 
     /**
@@ -58,9 +59,9 @@ class SettingsViewModel @Inject constructor(private val repository: VaultReposit
         if (_uiState.value.isSyncing) return
         viewModelScope.launch {
             if (_uiState.value.syncCode == null) {
-                val result = performSync()
+                val result = performSync { repository.sync() }
                 if (result != SyncResult.SYNCED) {
-                    _uiState.update { it.copy(message = result.message()) }
+                    onSyncFinished(result)
                     return@launch
                 }
             }
@@ -72,14 +73,45 @@ class SettingsViewModel @Inject constructor(private val repository: VaultReposit
 
     fun onSyncCodeCopied() = _uiState.update { it.copy(message = "Sync code copied") }
 
+    /** Password entered in the prompt after [SyncResult.PASSWORD_CHANGED] */
+    fun onNewPasswordSubmit(password: String) {
+        if (_uiState.value.isSyncing || password.isEmpty()) return
+        viewModelScope.launch {
+            val result = performSync { repository.syncWithNewPassword(password) }
+            if (result == SyncResult.WRONG_PASSWORD) {
+                _uiState.update { it.copy(newPasswordError = "Incorrect password") }
+                return@launch
+            }
+            _uiState.update { it.copy(isNewPasswordPromptVisible = false, newPasswordError = null) }
+            if (result == SyncResult.SYNCED) {
+                showMessage("Synced. From now on, unlock with the new master password")
+            } else {
+                onSyncFinished(result)
+            }
+        }
+    }
+
+    fun onNewPasswordDismiss() =
+        _uiState.update { it.copy(isNewPasswordPromptVisible = false, newPasswordError = null) }
+
+    fun onNewPasswordInputChange() = _uiState.update { it.copy(newPasswordError = null) }
+
     fun showMessage(message: String) = _uiState.update { it.copy(message = message) }
 
     fun onMessageShown() = _uiState.update { it.copy(message = null) }
 
-    private suspend fun performSync(): SyncResult {
+    private fun onSyncFinished(result: SyncResult) {
+        if (result == SyncResult.PASSWORD_CHANGED) {
+            _uiState.update { it.copy(isNewPasswordPromptVisible = true) }
+        } else {
+            _uiState.update { it.copy(message = result.message()) }
+        }
+    }
+
+    private suspend fun performSync(block: suspend () -> SyncResult): SyncResult {
         _uiState.update { it.copy(isSyncing = true) }
         val result = try {
-            repository.sync()
+            block()
         } finally {
             _uiState.update { it.copy(isSyncing = false) }
         }
@@ -106,8 +138,9 @@ class SettingsViewModel @Inject constructor(private val repository: VaultReposit
         SyncResult.VAULT_NOT_ON_SERVER ->
             "Vault was removed from the server. Sync again to get a new sync code"
 
-        SyncResult.CANNOT_DECRYPT ->
-            "Server copy cannot be decrypted with this master password"
+        SyncResult.CANNOT_DECRYPT -> "Server copy is damaged or belongs to another vault"
+        SyncResult.PASSWORD_CHANGED -> "Master password was changed on another device"
+        SyncResult.WRONG_PASSWORD -> "Incorrect password"
 
         SyncResult.TOO_MANY_CONFLICTS -> "Vault is being changed on another device. Try again"
     }

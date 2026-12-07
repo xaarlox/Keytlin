@@ -172,6 +172,52 @@ class DefaultVaultRepository(
         }
     }
 
+    override suspend fun syncWithNewPassword(newPassword: String): SyncResult =
+        withContext(ioDispatcher) {
+            writeMutex.withLock {
+                val current = session.value ?: return@withLock SyncResult.LOCKED
+                val state = syncStateDataSource.get() ?: return@withLock syncSafely(current)
+                try {
+                    val remote = remoteDataSource.download(state.token)
+                        ?: return@withLock forgetServerVault()
+                    val blob = remote.blob ?: return@withLock syncSafely(current)
+                    val remoteEncrypted = try {
+                        codec.decode(blob)
+                    } catch (e: InvalidVaultFormatException) {
+                        return@withLock SyncResult.CANNOT_DECRYPT
+                    }
+
+                    // The server header (salt, KDF parameters) + the new password = the new key
+                    val key = crypto.deriveKey(newPassword, remoteEncrypted.header)
+                    val canOpen = try {
+                        crypto.open(remoteEncrypted, key) != null
+                    } catch (e: IllegalArgumentException) {
+                        false
+                    }
+                    if (!canOpen) {
+                        key.fill(0)
+                        return@withLock SyncResult.WRONG_PASSWORD
+                    }
+
+                    // Re-encrypt this device's content with the new key; the regular sync
+                    // below then merges it with the server version (same header now)
+                    localDataSource.save(crypto.seal(current.vault, key, remoteEncrypted.header))
+                    val rekeyed = Session(current.vault, key, remoteEncrypted.header)
+                    if (!session.compareAndSet(current, rekeyed)) {
+                        key.fill(0)
+                        current.wipe()
+                        return@withLock SyncResult.LOCKED
+                    }
+                    current.wipe()
+                    syncLocked(rekeyed)
+                } catch (e: SyncServerException) {
+                    SyncResult.SERVER_ERROR
+                } catch (e: IOException) {
+                    SyncResult.NETWORK_ERROR
+                }
+            }
+        }
+
     override suspend fun changeMasterPassword(
         currentPassword: String,
         newPassword: String
@@ -265,7 +311,12 @@ class DefaultVaultRepository(
                     crypto.open(remoteEncrypted, current.key)
                 } catch (e: IllegalArgumentException) {
                     null // decrypted, but the content is not a valid vault JSON
-                } ?: return SyncResult.CANNOT_DECRYPT
+                } ?: return if (remoteEncrypted.header != current.header) {
+                    // Different salt/KDF parameters: re-encrypted with a new master password
+                    SyncResult.PASSWORD_CHANGED
+                } else {
+                    SyncResult.CANNOT_DECRYPT
+                }
 
                 val merged =
                     if (hasLocalChanges) merger.merge(current.vault, remoteVault) else remoteVault

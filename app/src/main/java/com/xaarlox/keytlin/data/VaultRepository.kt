@@ -46,6 +46,13 @@ interface VaultRepository {
      */
     suspend fun sync(): SyncResult
 
+    /**
+     * Continues synchronization after [SyncResult.PASSWORD_CHANGED]: derives the key from
+     * the password set on another device, re-encrypts this device's vault with it
+     * and merges. From then on this device is unlocked with the new password
+     */
+    suspend fun syncWithNewPassword(newPassword: String): SyncResult
+
     /** Sync code and status for the settings screen */
     suspend fun getSyncInfo(): SyncInfo
 
@@ -71,8 +78,14 @@ enum class SyncResult {
     /** The vault was deleted from the server; the device is unbound, the next sync gets a new code */
     VAULT_NOT_ON_SERVER,
 
-    /** The server version cannot be decrypted with the current key (different master password) */
+    /** The server version cannot be decrypted (corrupted or not from this vault) */
     CANNOT_DECRYPT,
+
+    /** The master password was changed on another device: ask for it, then [VaultRepository.syncWithNewPassword] */
+    PASSWORD_CHANGED,
+
+    /** [VaultRepository.syncWithNewPassword] got a password that does not open the server version */
+    WRONG_PASSWORD,
 
     /** Other devices kept uploading during every retry */
     TOO_MANY_CONFLICTS

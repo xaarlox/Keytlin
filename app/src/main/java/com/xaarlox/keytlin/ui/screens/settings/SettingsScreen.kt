@@ -35,6 +35,9 @@ fun SettingsScreen(
     onSyncCodeDismiss: () -> Unit,
     onSyncCodeCopied: () -> Unit,
     onSyncNowClick: () -> Unit,
+    onNewPasswordSubmit: (String) -> Unit,
+    onNewPasswordInputChange: () -> Unit,
+    onNewPasswordDismiss: () -> Unit,
     onMessageShown: () -> Unit,
     onExportClick: () -> Unit,
     onDeleteClick: () -> Unit
@@ -50,6 +53,16 @@ fun SettingsScreen(
     val syncCode = uiState.syncCode
     if (uiState.isSyncCodeVisible && syncCode != null) {
         SyncCodeDialog(code = syncCode, onCopied = onSyncCodeCopied, onDismiss = onSyncCodeDismiss)
+    }
+
+    if (uiState.isNewPasswordPromptVisible) {
+        NewPasswordDialog(
+            errorText = uiState.newPasswordError,
+            isSyncing = uiState.isSyncing,
+            onSubmit = onNewPasswordSubmit,
+            onInputChange = onNewPasswordInputChange,
+            onDismiss = onNewPasswordDismiss
+        )
     }
 
     MainScaffold(

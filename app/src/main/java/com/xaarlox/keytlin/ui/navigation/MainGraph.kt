@@ -83,6 +83,9 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
             onSyncCodeDismiss = viewModel::onSyncCodeDismiss,
             onSyncCodeCopied = viewModel::onSyncCodeCopied,
             onSyncNowClick = viewModel::syncNow,
+            onNewPasswordSubmit = viewModel::onNewPasswordSubmit,
+            onNewPasswordInputChange = viewModel::onNewPasswordInputChange,
+            onNewPasswordDismiss = viewModel::onNewPasswordDismiss,
             onMessageShown = viewModel::onMessageShown,
             onExportClick = { /* TODO */ },
             onDeleteClick = { /* TODO */ }
