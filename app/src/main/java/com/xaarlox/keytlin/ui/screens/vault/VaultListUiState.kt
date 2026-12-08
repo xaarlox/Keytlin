@@ -2,7 +2,15 @@ package com.xaarlox.keytlin.ui.screens.vault
 
 import com.xaarlox.keytlin.domain.models.VaultEntry
 
-enum class VaultSortOrder { TITLE, RECENTLY_MODIFIED }
+/** [label] is shown in the sort menu and above the list */
+enum class VaultSortOrder(val label: String) {
+    TITLE("Title (A–Z)"),
+    DATE_MODIFIED("Last modified"),
+    DATE_CREATED("Date created");
+
+    fun displayedDate(entry: VaultEntry): Long =
+        if (this == DATE_MODIFIED) entry.modifiedAt else entry.createdAt
+}
 
 data class VaultListUiState(
     val entries: List<VaultEntry> = emptyList(),

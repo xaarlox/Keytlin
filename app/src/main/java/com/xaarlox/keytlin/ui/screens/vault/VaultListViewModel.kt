@@ -64,11 +64,8 @@ class VaultListViewModel @Inject constructor(
         if (!active) query.value = ""
     }
 
-    fun onSortToggle() {
-        sortOrder.value = when (sortOrder.value) {
-            VaultSortOrder.TITLE -> VaultSortOrder.RECENTLY_MODIFIED
-            VaultSortOrder.RECENTLY_MODIFIED -> VaultSortOrder.TITLE
-        }
+    fun onSortChange(order: VaultSortOrder) {
+        sortOrder.value = order
     }
 
     private fun List<VaultEntry>.filterBy(query: String): List<VaultEntry> {
@@ -83,7 +80,9 @@ class VaultListViewModel @Inject constructor(
 
     private fun List<VaultEntry>.sortedBy(order: VaultSortOrder): List<VaultEntry> = when (order) {
         VaultSortOrder.TITLE -> sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-        VaultSortOrder.RECENTLY_MODIFIED -> sortedByDescending { it.modifiedAt }
+        // Dates: newest first
+        VaultSortOrder.DATE_MODIFIED -> sortedByDescending { it.modifiedAt }
+        VaultSortOrder.DATE_CREATED -> sortedByDescending { it.createdAt }
     }
 
     private companion object {

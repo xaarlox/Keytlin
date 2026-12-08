@@ -27,6 +27,8 @@ import com.xaarlox.keytlin.ui.components.common.ListItemDivider
 fun VaultListItem(
     entry: VaultEntry,
     onClick: () -> Unit,
+    /** Short date on the right of the title, e.g. "14:30", "Yesterday", "08.12.2026" */
+    dateText: String? = null,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -51,13 +53,28 @@ fun VaultListItem(
             Spacer(modifier = Modifier.width(16.dp))
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = entry.title,
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row {
+                    Text(
+                        text = entry.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .alignByBaseline()
+                    )
+                    if (dateText != null) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = dateText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            modifier = Modifier.alignByBaseline()
+                        )
+                    }
+                }
                 Text(
                     text = entry.username,
                     style = MaterialTheme.typography.bodyMedium,

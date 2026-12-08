@@ -30,7 +30,7 @@ fun NavGraphBuilder.mainGraph(navController: NavController) {
             uiState = uiState,
             onQueryChange = viewModel::onQueryChange,
             onSearchToggle = viewModel::onSearchToggle,
-            onSortToggle = viewModel::onSortToggle,
+            onSortChange = viewModel::onSortChange,
             onItemClick = { id -> navController.navigate(Route.EntryDetails.create(id)) },
             onAddClick = { navController.navigate(Route.NewEntry.path) },
             onNavigateToGenerator = { navController.navigateToTab(Route.Generator) },
