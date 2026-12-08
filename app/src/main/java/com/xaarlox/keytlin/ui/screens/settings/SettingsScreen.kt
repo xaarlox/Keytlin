@@ -24,8 +24,7 @@ import com.xaarlox.keytlin.data.settings.AutoLockTimeout
 import com.xaarlox.keytlin.ui.components.layout.MainScaffold
 import com.xaarlox.keytlin.ui.components.list.SettingsListItem
 import com.xaarlox.keytlin.ui.components.list.SettingsSectionHeader
-import java.text.DateFormat
-import java.util.Date
+import com.xaarlox.keytlin.ui.util.DateTimeText
 
 @Composable
 fun SettingsScreen(
@@ -185,10 +184,8 @@ private fun syncStatus(state: SettingsUiState): String {
         state.isSyncing -> "Syncing…"
         lastSyncedAt == null -> "Not synced yet"
         else -> {
-            val time = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                .format(Date(lastSyncedAt))
             val pending = if (state.hasPendingChanges) " · unsent changes" else ""
-            "Last synced $time$pending"
+            "Last synced: ${DateTimeText.full(lastSyncedAt)}$pending"
         }
     }
 }
