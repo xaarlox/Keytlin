@@ -1,6 +1,8 @@
 package com.xaarlox.keytlin.ui
 
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -22,9 +24,24 @@ fun ComposeTestRule.waitUntilGone(text: String, timeoutMillis: Long = CRYPTO_TIM
     }
 }
 
-/** A text field whose content is masked with bullets */
-val isPasswordField: SemanticsMatcher = SemanticsMatcher.keyIsDefined(SemanticsProperties.Password)
+/*
+ * Masking is checked on what the field displays, not on SemanticsProperties.Password:
+ * that key only marks a password-type field and stays set after "Show password".
+ * EditableText holds the displayed (visually transformed) text, InputText the raw value
+ */
 
-/** A text field whose content is shown as plain text */
-val isNotPasswordField: SemanticsMatcher =
-    SemanticsMatcher.keyNotDefined(SemanticsProperties.Password)
+private fun displayedText(node: SemanticsNode): String? =
+    node.config.getOrNull(SemanticsProperties.EditableText)?.text
+
+/** The field holds [secret] but displays it masked (bullets of the same length) */
+fun isMasked(secret: String): SemanticsMatcher =
+    SemanticsMatcher("displays '$secret' masked") { node ->
+        val shown = displayedText(node)
+        shown != null && shown.length == secret.length && shown != secret
+    }
+
+/** The field displays [secret] as plain text */
+fun isRevealed(secret: String): SemanticsMatcher =
+    SemanticsMatcher("displays '$secret' as plain text") { node ->
+        displayedText(node) == secret
+    }
